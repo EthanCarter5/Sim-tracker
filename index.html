@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sim Tracker">
+<title>21-Out Sim Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;background:#0D2B5E;}
+#root{height:100%;display:flex;flex-direction:column;}
+
+/* TOP BAR */
+.topbar{background:#0D2B5E;padding:env(safe-area-inset-top,14px) 16px 10px;flex-shrink:0;}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;}
+.topbar-title{font-size:19px;font-weight:700;color:white;letter-spacing:.3px;}
+.topbar-date{font-size:11px;color:#C9A84C;font-weight:600;letter-spacing:.4px;}
+.gold-line{height:3px;background:#C9A84C;margin-top:10px;}
+
+/* TAB BAR — fixed at bottom iOS style */
+.tabbar{display:flex;background:#0a2250;border-top:2px solid #C9A84C;flex-shrink:0;
+        padding-bottom:env(safe-area-inset-bottom,0px);}
+.tab-btn{flex:1;padding:11px 4px 9px;border:none;background:transparent;cursor:pointer;
+         display:flex;flex-direction:column;align-items:center;gap:3px;}
+.tab-icon{font-size:20px;line-height:1;}
+.tab-label{font-size:10px;font-weight:600;letter-spacing:.3px;color:rgba(255,255,255,.5);}
+.tab-btn.active .tab-label{color:#C9A84C;}
+.tab-btn.active .tab-icon{filter:brightness(1.4);}
+
+/* SCROLL AREA */
+.scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#F2F4F8;}
+
+/* OUT BANNER */
+.out-banner{background:#0D2B5E;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;}
+.out-left{}
+.out-num{font-size:56px;font-weight:800;color:#C9A84C;line-height:1;letter-spacing:-1px;}
+.out-sublabel{font-size:10px;color:rgba(255,255,255,.5);letter-spacing:.8px;text-transform:uppercase;margin-top:2px;}
+.out-dots{display:flex;gap:3px;flex-wrap:wrap;max-width:160px;}
+.dot{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.15);}
+.dot.done{background:#C9A84C;}
+.dot.curr{background:white;}
+.reset-btn{background:none;border:1.5px solid rgba(201,168,76,.5);border-radius:8px;
+           padding:7px 13px;color:#C9A84C;font-size:12px;font-weight:700;cursor:pointer;}
+
+/* SECTION CARDS */
+.pad{padding:12px 14px 80px;}
+.scard{background:white;border-radius:14px;margin-bottom:12px;overflow:hidden;}
+.scard-head{background:#0D2B5E;padding:9px 14px;font-size:12px;font-weight:700;
+            color:#C9A84C;letter-spacing:.6px;text-transform:uppercase;}
+.scard-body{padding:12px 14px;}
+
+/* PLAYER GRID — 2 col */
+.player-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+.player-btn{padding:12px 10px;border-radius:10px;border:2px solid #e2e6f0;background:white;
+            font-size:13px;font-weight:500;color:#0D2B5E;cursor:pointer;text-align:left;
+            line-height:1.25;min-height:44px;}
+.player-btn.sel{background:#0D2B5E;color:white;border-color:#0D2B5E;}
+
+/* PLAY TYPE — 3 col */
+.play-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.play-btn{padding:10px 6px;border-radius:10px;border:2px solid #e2e6f0;background:white;
+          font-size:10px;font-weight:700;color:#0D2B5E;cursor:pointer;text-align:center;
+          min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+.play-code{font-size:17px;font-weight:800;color:#0D2B5E;}
+.play-btn.sel{background:#0D2B5E;border-color:#0D2B5E;}
+.play-btn.sel .play-code,.play-btn.sel{color:#C9A84C;}
+
+/* POSITION PILLS */
+.pos-wrap{display:flex;flex-wrap:wrap;gap:7px;}
+.pos-pill{padding:9px 14px;border-radius:20px;border:2px solid #e2e6f0;background:white;
+          font-size:14px;font-weight:700;color:#0D2B5E;cursor:pointer;min-height:44px;
+          display:flex;align-items:center;}
+.pos-pill.sel{background:#0D2B5E;color:#C9A84C;border-color:#0D2B5E;}
+
+/* RATING ROWS */
+.metric-block{margin-bottom:13px;}
+.metric-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;}
+.metric-name{font-size:13px;font-weight:700;color:#0D2B5E;}
+.metric-hint{font-size:10px;color:#999;}
+.rating-row{display:flex;gap:8px;}
+.r-btn{flex:1;height:48px;border-radius:10px;border:2px solid #e2e6f0;background:white;
+       font-size:20px;font-weight:800;color:#0D2B5E;cursor:pointer;
+       font-family:-apple-system,BlinkMacSystemFont,sans-serif;}
+.r-btn.sel1{background:#C0392B;border-color:#C0392B;color:white;}
+.r-btn.sel2{background:#C9A84C;border-color:#C9A84C;color:#0D2B5E;}
+.r-btn.sel3{background:#27AE60;border-color:#27AE60;color:white;}
+
+/* RESULT */
+.result-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.res-btn{padding:13px 6px;border-radius:10px;border:2px solid #e2e6f0;background:white;
+         font-size:12px;font-weight:700;color:#0D2B5E;cursor:pointer;text-align:center;min-height:44px;}
+.res-btn.sel-out{background:#0D2B5E;color:white;border-color:#0D2B5E;}
+.res-btn.sel-safe{background:#C0392B;color:white;border-color:#C0392B;}
+.res-btn.sel-score{background:#C0392B;color:white;border-color:#C0392B;}
+
+/* NOTES */
+.notes-ta{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid #e2e6f0;
+          font-size:14px;font-family:-apple-system,sans-serif;resize:none;outline:none;
+          -webkit-appearance:none;background:white;color:#0D2B5E;}
+
+/* SAVE */
+.save-btn{width:100%;padding:16px;border-radius:13px;border:none;background:#C9A84C;
+          color:#0D2B5E;font-size:18px;font-weight:800;cursor:pointer;margin-top:4px;
+          letter-spacing:.3px;-webkit-appearance:none;}
+.save-btn:disabled{background:#ccc;color:#888;}
+
+/* LOG ENTRIES */
+.log-entry{background:white;border-radius:12px;padding:13px 14px;margin-bottom:10px;}
+.log-out-badge{display:inline-block;background:#0D2B5E;color:#C9A84C;border-radius:6px;
+               padding:2px 9px;font-size:11px;font-weight:700;margin-bottom:6px;}
+.log-players{font-size:14px;font-weight:700;color:#0D2B5E;margin-bottom:2px;}
+.log-meta{font-size:11px;color:#888;margin-bottom:7px;}
+.chips{display:flex;gap:5px;flex-wrap:wrap;}
+.chip{padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;}
+.chip-ex{background:#EEF2F8;color:#0D2B5E;}
+.chip-de{background:#FEF9EE;color:#7a5500;}
+.chip-aw{background:#EEF8F2;color:#1a6035;}
+.chip-ef{background:#FEF0EE;color:#8a2010;}
+.del-btn{float:right;background:none;border:none;color:#ccc;font-size:18px;cursor:pointer;
+         padding:0;line-height:1;margin-left:8px;}
+.result-tag{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;
+            text-transform:uppercase;letter-spacing:.4px;margin-left:6px;}
+.rt-out{background:#0D2B5E;color:white;}
+.rt-safe,.rt-score{background:#C0392B;color:white;}
+
+/* STATS */
+.stat-block{background:white;border-radius:13px;padding:14px;margin-bottom:10px;}
+.stat-name{font-size:17px;font-weight:800;color:#0D2B5E;margin-bottom:2px;}
+.stat-sub{font-size:11px;color:#999;margin-bottom:10px;}
+.overall-score{float:right;font-size:30px;font-weight:800;}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.bar-lbl{flex:0 0 88px;font-size:11px;color:#555;font-weight:600;}
+.bar-track{flex:1;height:7px;background:#eee;border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;}
+.bar-val{flex:0 0 26px;font-size:12px;font-weight:700;color:#0D2B5E;text-align:right;}
+.pos-tag{display:inline-block;background:#EEF2F8;color:#0D2B5E;border-radius:5px;
+         padding:2px 7px;font-size:10px;font-weight:700;margin:2px;}
+.leaderboard-section{background:white;border-radius:13px;padding:14px;margin-bottom:10px;}
+.lb-pos-title{font-size:12px;font-weight:700;color:#C9A84C;letter-spacing:.6px;
+              text-transform:uppercase;background:#0D2B5E;margin:-14px -14px 10px;
+              padding:8px 14px;}
+.lb-row{display:flex;align-items:center;justify-content:space-between;
+        padding:7px 0;border-bottom:1px solid #f0f2f6;}
+.lb-row:last-child{border:none;}
+.lb-rank{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;
+         justify-content:center;font-size:10px;font-weight:800;color:white;flex-shrink:0;}
+.empty{text-align:center;padding:40px 20px;color:#aaa;font-size:14px;line-height:1.6;}
+.complete-box{text-align:center;padding:32px 20px;}
+.complete-title{font-size:26px;font-weight:800;color:#0D2B5E;margin-bottom:8px;}
+.complete-sub{font-size:14px;color:#666;margin-bottom:24px;}
+.new-sim-btn{background:#27AE60;color:white;border:none;border-radius:12px;
+             padding:15px 28px;font-size:17px;font-weight:800;cursor:pointer;width:100%;}
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.section-hdr-title{font-size:18px;font-weight:800;color:#0D2B5E;}
+.clear-btn{background:none;border:1.5px solid #e2e6f0;border-radius:8px;padding:6px 12px;
+           font-size:12px;color:#888;cursor:pointer;font-weight:600;}
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-title">⚾ 21-Out Sim Tracker</div>
+      <div class="topbar-date" id="sim-date"></div>
+    </div>
+    <div class="gold-line"></div>
+  </div>
+
+  <div class="scroll-area" id="scroll-area">
+    <div id="tab-live"></div>
+    <div id="tab-log" style="display:none"></div>
+    <div id="tab-stats" style="display:none"></div>
+  </div>
+
+  <div class="tabbar">
+    <button class="tab-btn active" id="tbtn-live" onclick="switchTab('live')">
+      <span class="tab-icon">📋</span><span class="tab-label">LIVE</span>
+    </button>
+    <button class="tab-btn" id="tbtn-log" onclick="switchTab('log')">
+      <span class="tab-icon">📜</span><span class="tab-label">LOG</span>
+    </button>
+    <button class="tab-btn" id="tbtn-stats" onclick="switchTab('stats')">
+      <span class="tab-icon">📊</span><span class="tab-label">STATS</span>
+    </button>
+  </div>
+</div>
+
+<script>
+const PLAYERS = [
+  "Kris Aquilone","Alex Brafford","Dalton Chicklo","Alexander Cotte",
+  "Grant Eldridge","Adam Espinosa","Connor Hensley","Nathaniel Hughes",
+  "Kaden Johnston","Gauge Kehl","Jackson Lees","Cam Ridgley",
+  "Liam Roberts","Carson Tribble-Massey"
+];
+const PLAY_TYPES = [
+  {c:"GB",l:"Ground Ball"},{c:"FB",l:"Fly Ball"},{c:"LD",l:"Line Drive"},
+  {c:"SB",l:"Steal Att."},{c:"BU",l:"Bunt"},{c:"PO",l:"Pop-Up"},
+  {c:"RLY",l:"Relay/Cut"},{c:"WP",l:"Wild Pitch"},{c:"OTH",l:"Other"}
+];
+const POSITIONS = ["P","C","1B","2B","SS","3B","LF","CF","RF"];
+const METRICS = [
+  {k:"execution",l:"Execution",d:"1=Error · 2=OK · 3=Perfect"},
+  {k:"decision",l:"Decision",d:"1=Wrong · 2=OK · 3=Right"},
+  {k:"awareness",l:"Awareness",d:"1=None · 2=OK · 3=Sharp"},
+  {k:"effort",l:"Effort",d:"1=Low · 2=OK · 3=High"}
+];
+const NAVY="#0D2B5E",GOLD="#C9A84C",GREEN="#27AE60",RED="#C0392B",AMB="#C9A84C";
+
+let state = {
+  outNum: 1,
+  log: [],
+  play: freshPlay(),
+  tab: "live"
+};
+
+function freshPlay(){
+  return {players:[],position:"",playType:"",result:"",
+          execution:0,decision:0,awareness:0,effort:0,notes:""};
+}
+
+document.getElementById("sim-date").textContent = new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+
+function switchTab(t){
+  ["live","log","stats"].forEach(id=>{
+    document.getElementById("tab-"+id).style.display = id===t?"block":"none";
+    document.getElementById("tbtn-"+id).classList.toggle("active",id===t);
+  });
+  state.tab = t;
+  document.getElementById("scroll-area").scrollTop = 0;
+  if(t==="log") renderLog();
+  if(t==="stats") renderStats();
+}
+
+function barColor(v){
+  if(!v||v===0) return "#eee";
+  if(v>=2.5) return GREEN;
+  if(v>=1.8) return GOLD;
+  return RED;
+}
+
+function avg(arr){ const f=arr.filter(x=>x>0); return f.length?f.reduce((a,b)=>a+b)/f.length:null; }
+
+/* ── LIVE TAB ── */
+function renderLive(){
+  const el = document.getElementById("tab-live");
+  const {outNum,play,log} = state;
+
+  if(outNum > 21){
+    el.innerHTML = `
+      <div style="padding:20px 14px 80px">
+        <div class="scard"><div class="scard-body">
+          <div class="complete-box">
+            <div style="font-size:52px;margin-bottom:12px">🏆</div>
+            <div class="complete-title">SIM COMPLETE</div>
+            <div class="complete-sub">${log.length} plays logged across 21 outs.<br>Check the Stats tab for results.</div>
+            <button class="new-sim-btn" onclick="resetSim()">Start New Sim</button>
+          </div>
+        </div></div>
+      </div>`;
+    return;
+  }
+
+  const dotsHtml = Array.from({length:21},(_,i)=>
+    `<div class="dot${i+1<outNum?" done":i+1===outNum?" curr":""}"></div>`
+  ).join("");
+
+  el.innerHTML = `
+    <div class="out-banner">
+      <div class="out-left">
+        <div style="font-size:10px;color:rgba(255,255,255,.5);letter-spacing:.8px;text-transform:uppercase">Current Out</div>
+        <div class="out-num">${outNum}</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.5);margin-top:2px">${log.length} logged · ${21-outNum} remaining</div>
+      </div>
+      <div style="text-align:right">
+        <div class="out-dots">${dotsHtml}</div>
+        <button class="reset-btn" style="margin-top:10px" onclick="resetSim()">Reset</button>
+      </div>
+    </div>
+
+    <div class="pad">
+
+      <div class="scard">
+        <div class="scard-head">1 · Players Involved <span style="opacity:.55;font-weight:400">(${play.players.length} selected)</span></div>
+        <div class="scard-body">
+          <div class="player-grid">
+            ${PLAYERS.map(p=>`
+              <button class="player-btn${play.players.includes(p)?" sel":""}"
+                      onclick="togglePlayer('${p}')">${p}</button>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+
+      <div class="scard">
+        <div class="scard-head">2 · Position on Play</div>
+        <div class="scard-body">
+          <div class="pos-wrap">
+            ${POSITIONS.map(p=>`
+              <button class="pos-pill${play.position===p?" sel":""}"
+                      onclick="setPos('${p}')">${p}</button>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+
+      <div class="scard">
+        <div class="scard-head">3 · Play Type</div>
+        <div class="scard-body">
+          <div class="play-grid">
+            ${PLAY_TYPES.map(pt=>`
+              <button class="play-btn${play.playType===pt.c?" sel":""}"
+                      onclick="setPlayType('${pt.c}')">
+                <span class="play-code">${pt.c}</span>${pt.l}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+
+      <div class="scard">
+        <div class="scard-head">4 · Grade the Play</div>
+        <div class="scard-body">
+          ${METRICS.map(m=>`
+            <div class="metric-block">
+              <div class="metric-top">
+                <span class="metric-name">${m.l}</span>
+                <span class="metric-hint">${m.d}</span>
+              </div>
+              <div class="rating-row">
+                ${[1,2,3].map(v=>`
+                  <button class="r-btn${play[m.k]===v?` sel${v}`:""}"
+                          onclick="setRating('${m.k}',${v})">${v}</button>
+                `).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="scard">
+        <div class="scard-head">5 · Result</div>
+        <div class="scard-body">
+          <div class="result-grid">
+            <button class="res-btn${play.result==="Out"?" sel-out":""}" onclick="setResult('Out')">Out</button>
+            <button class="res-btn${play.result==="Safe"?" sel-safe":""}" onclick="setResult('Safe')">Safe</button>
+            <button class="res-btn${play.result==="Run Scored"?" sel-score":""}" onclick="setResult('Run Scored')">Run Scored</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="scard">
+        <div class="scard-head">6 · Notes <span style="opacity:.5;font-weight:400">(optional)</span></div>
+        <div class="scard-body">
+          <textarea class="notes-ta" rows="2" placeholder="Quick observation..."
+            oninput="state.play.notes=this.value">${play.notes}</textarea>
+        </div>
+      </div>
+
+      <button class="save-btn" ${canSave()?"":"disabled"} onclick="savePlay()">
+        LOG OUT #${outNum} →
+      </button>
+    </div>`;
+}
+
+function canSave(){
+  const {play} = state;
+  return play.players.length>0 && play.playType && play.result;
+}
+
+function togglePlayer(p){
+  const arr = state.play.players;
+  const i = arr.indexOf(p);
+  if(i>=0) arr.splice(i,1); else arr.push(p);
+  renderLive();
+}
+function setPos(p){ state.play.position = state.play.position===p?"":p; renderLive(); }
+function setPlayType(c){ state.play.playType = state.play.playType===c?"":c; renderLive(); }
+function setRating(k,v){ state.play[k] = state.play[k]===v?0:v; renderLive(); }
+function setResult(r){ state.play.result = state.play.result===r?"":r; renderLive(); }
+
+function savePlay(){
+  if(!canSave()) return;
+  state.log.push({...state.play, players:[...state.play.players], out:state.outNum, ts:Date.now()});
+  state.outNum++;
+  state.play = freshPlay();
+  renderLive();
+  document.getElementById("scroll-area").scrollTop = 0;
+}
+
+function resetSim(){
+  if(!confirm("Reset sim? All data will be cleared.")) return;
+  state.log = []; state.outNum = 1; state.play = freshPlay();
+  renderLive();
+}
+
+/* ── LOG TAB ── */
+function renderLog(){
+  const el = document.getElementById("tab-log");
+  const {log} = state;
+  if(log.length===0){
+    el.innerHTML = `<div class="pad"><div class="empty">No plays logged yet.<br>Go to the Live tab to start tracking.</div></div>`;
+    return;
+  }
+  const entries = [...log].reverse().map(e=>{
+    const rtCls = e.result==="Out"?"rt-out":e.result==="Safe"?"rt-safe":"rt-score";
+    const chips = [
+      e.execution>0?`<span class="chip chip-ex">EX: ${e.execution}</span>`:"",
+      e.decision>0?`<span class="chip chip-de">DE: ${e.decision}</span>`:"",
+      e.awareness>0?`<span class="chip chip-aw">AW: ${e.awareness}</span>`:"",
+      e.effort>0?`<span class="chip chip-ef">EF: ${e.effort}</span>`:""
+    ].join("");
+    return `
+      <div class="log-entry">
+        <button class="del-btn" onclick="deleteEntry(${e.ts})">✕</button>
+        <div class="log-out-badge">OUT #${e.out}</div>
+        <div class="log-players">${e.players.join(", ")}</div>
+        <div class="log-meta">
+          ${[e.position,e.playType].filter(Boolean).join(" · ")}
+          ${e.result?`<span class="result-tag ${rtCls}">${e.result}</span>`:""}
+        </div>
+        <div class="chips">${chips}</div>
+        ${e.notes?`<div style="font-size:12px;color:#888;margin-top:6px">${e.notes}</div>`:""}
+      </div>`;
+  }).join("");
+
+  el.innerHTML = `
+    <div class="pad">
+      <div class="section-hdr">
+        <div class="section-hdr-title">${log.length} plays logged</div>
+        <button class="clear-btn" onclick="clearLog()">Clear all</button>
+      </div>
+      ${entries}
+    </div>`;
+}
+
+function deleteEntry(ts){
+  state.log = state.log.filter(e=>e.ts!==ts);
+  renderLog();
+}
+function clearLog(){
+  if(!confirm("Clear all log entries?")) return;
+  state.log = []; renderLog();
+}
+
+/* ── STATS TAB ── */
+function renderStats(){
+  const el = document.getElementById("tab-stats");
+  const {log,outNum} = state;
+
+  if(log.length===0){
+    el.innerHTML = `<div class="pad"><div class="empty">No data yet.<br>Log plays in the Live tab first.</div></div>`;
+    return;
+  }
+
+  const playerStats = PLAYERS.map(p=>{
+    const entries = log.filter(e=>e.players.includes(p));
+    if(!entries.length) return null;
+    const a = k => avg(entries.map(e=>e[k]));
+    const vals = [a("execution"),a("decision"),a("awareness"),a("effort")].filter(v=>v!==null);
+    const overall = vals.length ? vals.reduce((x,y)=>x+y)/vals.length : null;
+    const positions = [...new Set(entries.map(e=>e.position).filter(Boolean))];
+    return {p,reps:entries.length,overall,
+            execution:a("execution"),decision:a("decision"),awareness:a("awareness"),effort:a("effort"),
+            positions};
+  }).filter(Boolean).sort((a,b)=>(b.overall||0)-(a.overall||0));
+
+  const fmt = v => v!==null?v.toFixed(1):"—";
+
+  const statCards = playerStats.map(ps=>{
+    const oc = ps.overall!==null?barColor(ps.overall):"#ccc";
+    const bars = METRICS.map(m=>{
+      const v = ps[m.k];
+      const pct = v!==null?((v/3)*100).toFixed(1)+"%" : "0%";
+      return `
+        <div class="bar-row">
+          <div class="bar-lbl">${m.l}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct};background:${barColor(v)}"></div></div>
+          <div class="bar-val">${fmt(v)}</div>
+        </div>`;
+    }).join("");
+    const tags = ps.positions.map(pos=>`<span class="pos-tag">${pos}</span>`).join("");
+    return `
+      <div class="stat-block">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;">
+          <div>
+            <div class="stat-name">${ps.p}</div>
+            <div class="stat-sub">${ps.reps} rep${ps.reps!==1?"s":""}</div>
+          </div>
+          <div class="overall-score" style="color:${oc}">${fmt(ps.overall)}</div>
+        </div>
+        ${bars}
+        ${tags?`<div style="margin-top:8px">${tags}</div>`:""}
+      </div>`;
+  }).join("");
+
+  const lbSections = POSITIONS.map(pos=>{
+    const posData = PLAYERS.map(p=>{
+      const entries = log.filter(e=>e.players.includes(p)&&e.position===pos);
+      if(!entries.length) return null;
+      const vals = METRICS.map(m=>avg(entries.map(e=>e[m.k]))).filter(v=>v!==null);
+      const sc = vals.length?vals.reduce((a,b)=>a+b)/vals.length:0;
+      return {p,sc,reps:entries.length};
+    }).filter(Boolean).sort((a,b)=>b.sc-a.sc);
+    if(!posData.length) return "";
+    const rankColors = [GOLD,"#aaa","#cd7f32"];
+    const rows = posData.slice(0,3).map((pd,i)=>`
+      <div class="lb-row">
+        <div style="display:flex;align-items:center;gap:9px">
+          <div class="lb-rank" style="background:${rankColors[i]||"#ddd"}">${i+1}</div>
+          <span style="font-size:13px;font-weight:600;color:#0D2B5E">${pd.p}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;color:#aaa">${pd.reps}rep</span>
+          <span style="font-size:14px;font-weight:800;color:${barColor(pd.sc)}">${pd.sc.toFixed(1)}</span>
+        </div>
+      </div>`).join("");
+    return `
+      <div class="leaderboard-section">
+        <div class="lb-pos-title">${pos}</div>
+        ${rows}
+      </div>`;
+  }).join("");
+
+  el.innerHTML = `
+    <div class="pad">
+      <div class="section-hdr">
+        <div class="section-hdr-title">Player Metrics</div>
+        <div style="font-size:11px;color:#aaa">${log.length} plays · Out ${Math.min(outNum-1,21)}/21</div>
+      </div>
+      ${statCards}
+      <div style="font-size:12px;font-weight:700;color:#C9A84C;letter-spacing:.6px;
+                  text-transform:uppercase;margin:16px 0 10px">Position Leaderboard</div>
+      ${lbSections}
+    </div>`;
+}
+
+/* INIT */
+renderLive();
+</script>
+</body>
+</html>
